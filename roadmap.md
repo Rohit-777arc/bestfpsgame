@@ -28,3 +28,4 @@ Approved plan: .lovable/plan/mexican-standof-game-hub-plan-2026-11-04.md
 - [ ] 24. Motorcycle mode: checkpoint time trials on a bike (from joyfulblasters)
 - [ ] 25. Remodel the 3D car race to look and feel better
 - [ ] 26. Plan session with the user (waiting on what to plan)
+- [ ] 27. Fix saved-account data errors (missing level/XP/outfit storage) — blocked: database update tool is failing

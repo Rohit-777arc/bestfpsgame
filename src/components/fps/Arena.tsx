@@ -1379,9 +1379,9 @@ function World(
     }
   });
 
-  const gunLen = weapon.id === "longbow-sniper" ? 0.75 : weapon.id === "marksman-rifle" ? 0.62 : weapon.id === "riot-shotgun" ? 0.55 : weapon.id === "vector-smg" ? 0.4 : 0.28;
-  const gunCol = getWeaponSkin(props.equippedWeaponSkin ?? null)?.color ??
-    (weapon.id === "riot-shotgun" ? "#5a3a22" : weapon.id === "vector-smg" ? "#2a2d33" : weapon.id === "longbow-sniper" ? "#3b4a33" : "#3a3d40");
+  const gunLen = weapon.model.length;
+  const gunKind = weapon.model.kind;
+  const gunCol = getWeaponSkin(props.equippedWeaponSkin ?? null)?.color ?? weapon.model.color;
 
   return (
     <>
@@ -1446,10 +1446,45 @@ function World(
             <meshStandardMaterial color="#111" metalness={0.8} roughness={0.3} />
           </mesh>
         )}
-        {weapon.id === "vector-smg" && (
+        {gunKind === "smg" && (
           <mesh position={[0, -0.12, -0.05]}>
             <boxGeometry args={[0.04, 0.16, 0.06]} />
             <meshStandardMaterial color="#1a1a1a" />
+          </mesh>
+        )}
+        {gunKind === "launcher" && (
+          <mesh position={[0, 0.04, -0.05]} rotation-x={Math.PI / 2}>
+            <cylinderGeometry args={[0.075, 0.075, gunLen + 0.1, 14]} />
+            <meshStandardMaterial color={gunCol} roughness={0.6} />
+          </mesh>
+        )}
+        {gunKind === "gatling" &&
+          [0, 1, 2, 3, 4, 5].map((k) => (
+            <mesh key={k} position={[Math.cos(k) * 0.04, Math.sin(k) * 0.04, -gunLen / 2 - 0.05]} rotation-x={Math.PI / 2}>
+              <cylinderGeometry args={[0.013, 0.013, 0.32, 6]} />
+              <meshStandardMaterial color="#202326" metalness={0.9} roughness={0.25} />
+            </mesh>
+          ))}
+        {(gunKind === "ray" || gunKind === "flamer" || gunKind === "party") && (
+          <mesh position={[0, 0.07, -0.02]}>
+            <boxGeometry args={[0.05, 0.05, gunLen * 0.6]} />
+            <meshStandardMaterial
+              color={gunKind === "ray" ? "#9fe6ff" : gunKind === "flamer" ? "#ffb04a" : "#ffe04a"}
+              emissive={gunKind === "ray" ? "#3fbfff" : gunKind === "flamer" ? "#ff6a1a" : "#ff5fb0"}
+              emissiveIntensity={1.6}
+            />
+          </mesh>
+        )}
+        {gunKind === "revolver" && (
+          <mesh position={[0, 0.0, -0.02]} rotation-x={Math.PI / 2}>
+            <cylinderGeometry args={[0.05, 0.05, 0.08, 6]} />
+            <meshStandardMaterial color="#2a2a2a" metalness={0.8} roughness={0.35} />
+          </mesh>
+        )}
+        {gunKind === "shotgun" && (
+          <mesh position={[0, -0.06, -gunLen / 4]}>
+            <boxGeometry args={[0.06, 0.05, gunLen * 0.35]} />
+            <meshStandardMaterial color="#2b2118" />
           </mesh>
         )}
         <pointLight ref={flash} position={[0, 0, -gunLen / 2 - 0.2]} color="#ffb347" distance={6} intensity={0} />

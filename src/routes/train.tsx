@@ -6,6 +6,7 @@ import { MAP_SWATCH, PageShell, Picker } from "@/components/game/Picker";
 import { useProgress } from "@/components/game/useProgress";
 import { Arena } from "@/components/fps/Arena";
 import { MAPS, MAP_IDS, type MapId } from "@/game/sim/maps";
+import { DRILLS, DRILL_IDS, type DrillId } from "@/game/sim/drills";
 import { dropHotbarItem, recordSessionStats, selectHotbarSlot } from "@/game/progress";
 
 export const Route = createFileRoute("/train")({
@@ -29,6 +30,7 @@ function TrainPage() {
   const p = useProgress();
   const [map, setMap] = useState<MapId>("desert");
   const [level, setLevel] = useState(2);
+  const [drill, setDrill] = useState<DrillId>("range");
   const [playing, setPlaying] = useState(false);
 
   if (playing) {
@@ -38,6 +40,7 @@ function TrainPage() {
         map={map}
         difficulty="easy"
         trainLevel={level}
+        drill={drill}
         weapon={p.equipped}
         playerName={p.name}
         credits={p.credits}
@@ -69,6 +72,12 @@ function TrainPage() {
       <TopBar />
       <PageShell title="TRAINING" kicker="AIM DRILLS">
         <Picker
+          label="DRILL"
+          value={drill}
+          onChange={setDrill}
+          options={DRILL_IDS.map((id) => ({ id, title: DRILLS[id].name.toUpperCase(), sub: DRILLS[id].tag }))}
+        />
+        <Picker
           label="MAP"
           value={map}
           onChange={setMap}
@@ -89,7 +98,7 @@ function TrainPage() {
               </button>
             ))}
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">60-second drill. Every dummy drops in one hit — speed and count rise with the level.</p>
+          <p className="mt-3 text-sm text-muted-foreground">{DRILLS[drill].seconds}-second drill. {drill === "bots" ? "Bots shoot back — level sets how many (1–3)." : "Every target drops in one hit — count rises with the level."}</p>
         </section>
         <div>
           <button type="button" className="mso-btn text-2xl" onClick={() => setPlaying(true)}>START DRILL ▸</button>

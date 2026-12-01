@@ -256,7 +256,7 @@ function BlockyOperator({
       {(shirtStyle === "coat" || shirtStyle === "jacket" || shirtStyle === "hoodie") && <VoxelBox position={[0, 1.35, .17]} size={[.035, .75, .025]} color="#d1c4a3" />}
       {shirtStyle === "cloak" && <VoxelBox position={[0, 1.15, -.19]} size={[.65, 1.3, .04]} color={shirtColor} />}
       <group position={[.45, 1.02, .26]} rotation-x={-.12}>
-        <VoxelBox position={[0, 0, 0]} size={[.13, .14, weaponId === "scout-pistol" ? .34 : .58]} color={weaponSkinColor ?? "#485356"} />
+        <VoxelBox position={[0, 0, 0]} size={[.13, .14, (WEAPONS[weaponId as WeaponId]?.slot === "sidearm" ? .34 : .58)]} color={weaponSkinColor ?? "#485356"} />
         <VoxelBox position={[0, -.12, -.05]} size={[.1, .18, .12]} color="#65513d" />
         <VoxelBox position={[0, .01, .32]} size={[.06, .06, .18]} color="#252d30" />
       </group>

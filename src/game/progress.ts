@@ -4,7 +4,7 @@
 
 import { toast } from "sonner";
 import { updateEconomy } from "./economy.functions";
-import type { EconomyAction } from "./sim/economy";
+import { COUNTRY_WEAPONS_CODE, type EconomyAction } from "./sim/economy";
 import { supabase } from "@/integrations/supabase/client";
 import { isWeaponId, STARTER_WEAPON, WEAPONS, WEAPON_IDS, type WeaponId } from "./sim/weapons";
 import { waveCredits, type Difficulty, type DungeonVariant } from "./sim/waves";
@@ -51,6 +51,9 @@ const STORE_KEY = "mso-progress-v1";
 const IMPORT_KEY = "mso-imported-v1";
 const LOOT_KEY_PREFIX = "mso-dungeon-loot-v1:";
 const CODES_KEY = "mso-redeemed-codes-v1";
+export function hasCountryWeapons(): boolean {
+  return typeof localStorage !== "undefined" && loadRedeemedCodes().includes(COUNTRY_WEAPONS_CODE);
+}
 let lootStorageKey = `${LOOT_KEY_PREFIX}guest`;
 
 function loadRedeemedCodes(): string[] {
@@ -746,7 +749,16 @@ export function enchantDungeonItem(itemId: string, enchantmentId: string): void 
 
 export async function redeemCode(input: string): Promise<{ code: string; reward: string }> {
   if (state.kind === "loading") throw new Error("Wait for your profile to load");
-  const code = input.trim().toUpperCase();
+  const code = input.trim(); // case-sensitive
+  if (code === COUNTRY_WEAPONS_CODE) {
+    // Unlocks a menu tab only, so it is remembered in this browser.
+    const codes = loadRedeemedCodes();
+    if (codes.includes(code)) throw new Error("That code has already been redeemed");
+    localStorage.setItem(CODES_KEY, JSON.stringify([...codes, code]));
+    state = { ...state, redeemedCodes: [...state.redeemedCodes, code] };
+    notify();
+    return { code, reward: "Country Weapons tab unlocked" };
+  }
   const result = await runEconomy({ kind: "code", code });
   return { code, reward: result.reward };
 }

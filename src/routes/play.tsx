@@ -8,6 +8,7 @@ import { Arena } from "@/components/fps/Arena";
 import { MAPS, MAP_IDS, type MapId } from "@/game/sim/maps";
 import { DIFFICULTIES, type Difficulty, type DungeonVariant } from "@/game/sim/waves";
 import { WEAPONS } from "@/game/sim/weapons";
+import { currentBonuses } from "@/game/skulls";
 import { ARMOUR_REDUCTION } from "@/game/sim/cosmetics";
 import {
   awardDungeonLoot,
@@ -76,6 +77,7 @@ function PlayPage() {
         onExperienceCollected={collectExperience}
         onDungeonKill={(tier) => {
           const drop = awardDungeonLoot(tier);
+          if (Math.random() < currentBonuses().extraScrapChance) awardDungeonLoot("grunt");
           const lootText = Object.entries(drop.materials)
             .filter(([, amount]) => amount)
             .map(([material, amount]) => `${amount} ${material}`)

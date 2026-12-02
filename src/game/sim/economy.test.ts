@@ -9,8 +9,8 @@ import { DUNGEON_CLEAR_CREDITS } from "./progression";
 const redeem = (code: string) => applyEconomyAction(freshEconomy(), { kind: "code", code });
 
 describe("reward codes", () => {
-  it("awards exactly 500 coins, ignoring case and surrounding whitespace", () => {
-    const result = redeem(" freemoneyboi ");
+  it("awards exactly 500 coins, ignoring surrounding whitespace", () => {
+    const result = redeem(" FREEMONEYBOI ");
     expect(result.state.credits).toBe(500);
     expect(result.reward).toBe("+500 credits");
     expect(() => applyEconomyAction(result.state, { kind: "code", code: "FREEMONEYBOI" })).toThrow(
@@ -18,7 +18,7 @@ describe("reward codes", () => {
     );
   });
   it("adds exactly one usable enchanting shard", () => {
-    const { state } = redeem("1plsenchantshrd");
+    const { state } = redeem("1PLSENCHANTSHRD");
     expect(state.loot.shards).toBe(1);
     expect(state.loot.hotbar.slots.some((slot) => slot?.item === "shard" && slot.count === 1)).toBe(
       true,
@@ -42,15 +42,24 @@ describe("reward codes", () => {
     expect(state.credits).toBe(0);
     expect(state.loot).toEqual(EMPTY_LOOT_INVENTORY);
   });
+  it("codes are case-sensitive", () => {
+    expect(() => redeem("freemoneyboi")).toThrow("Unknown code");
+    expect(() => redeem("WHATRAREVANDAS")).toThrow("Unknown code");
+  });
+  it("whatrarevandas unlocks the Country Weapons tab", () => {
+    const { state, reward } = redeem("whatrarevandas");
+    expect(state.countryWeaponsUnlocked).toBe(true);
+    expect(reward).toBe("Country Weapons tab unlocked");
+  });
   it("preserves the old money and race codes", () => {
-    expect(redeem("freemoney").state.credits).toBe(500);
-    expect(redeem("gunrace").state.racingUnlocked).toBe(true);
+    expect(redeem("FREEMONEY").state.credits).toBe(500);
+    expect(redeem("GUNRACE").state.racingUnlocked).toBe(true);
   });
 });
 
 describe("unlimited money", () => {
   it("survives JSON persistence and never deducts coins across all purchase types", () => {
-    let state = JSON.parse(JSON.stringify(redeem("infmoneowneronly").state));
+    let state = JSON.parse(JSON.stringify(redeem("INFMONEOWNERONLY").state));
     for (const action of [
       { kind: "weapon", id: "longbow-sniper" },
       { kind: "cosmetic", id: "opgod-armour" },

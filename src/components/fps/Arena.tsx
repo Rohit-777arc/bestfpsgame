@@ -20,6 +20,8 @@ import { createUndergroundRoom, stepUndergroundRoom, canLeaveUndergroundRoom, un
 import { isFinalDungeonWave, DUNGEON_WAVES, enemyExperience } from "@/game/sim/progression";
 import { playExperiencePickup, playLevelUp } from "@/game/audio";
 import { isCoordinator, playerId, sendEvent, sendState, type NetBus, type NetEvent, type RosterEntry } from "@/game/net";
+import { addSkulls, currentBonuses, getSkullState, markBotDuelDay } from "@/game/skulls";
+import { botDuelSkulls, bruteDropsSkull, dungeonClearSkulls, undergroundRoomSkulls } from "@/game/sim/rewardTree";
 import { DRILLS, drillSpawnRadius, drillTargetCount, type DrillId } from "@/game/sim/drills";
 import { HOTBAR_ITEMS, type HotbarInventory } from "@/game/sim/hotbar";
 import { getWeaponSkin, type WeaponSkinId } from "@/game/sim/gacha";
@@ -167,8 +169,24 @@ function World(
   const botDrill = mode === "train" && drill.armed;
   const hostile = mode === "dungeon" || mode === "coop" || botDrill;
   const weapon = WEAPONS[props.weapon];
+  const bonuses = useMemo(() => currentBonuses(), []);
+  const skullOwned = useMemo(() => getSkullState().owned, []);
+  const magSize = Math.max(1, Math.round(weapon.mag * bonuses.magMult));
+  const reloadTime = weapon.reloadTime * bonuses.reloadMult;
+  const maxHp = MAX_HP + bonuses.hpBonus;
+  const usedPhoenix = useRef(false);
+  const prevHp = useRef(maxHp);
+  const lastHurtAt = useRef(-99);
   const reducedDamage = (damage: number) =>
-    Math.max(1, Math.round(damage * (1 - (props.armourReduction ?? 0) / 100)));
+    Math.max(1, Math.round(damage * (1 - Math.min(80, (props.armourReduction ?? 0) + bonuses.armourBonus) / 100)));
+  function tryPhoenix(): boolean {
+    if (mode !== "dungeon" || !bonuses.extraLife || usedPhoenix.current) return false;
+    usedPhoenix.current = true;
+    hp.current = maxHp;
+    api.patch({ hp: maxHp, banner: "PHOENIX!", sub: "Back with full health" });
+    setTimeout(() => api.patch({ banner: null, sub: null }), 1800);
+    return true;
+  }
   const { camera, scene, gl } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
 
@@ -180,10 +198,10 @@ function World(
   const firing = useRef(false);
   const aiming = useRef(false);
   const cooldown = useRef(0);
-  const ammo = useRef(weapon.mag);
+  const ammo = useRef(magSize);
   const reload = useRef(0);
   const recoil = useRef(0);
-  const hp = useRef(MAX_HP);
+  const hp = useRef(maxHp);
   const dead = useRef(false);
   const respawnAt = useRef(0);
   const gun = useRef<THREE.Group>(null);
@@ -262,12 +280,12 @@ function World(
     const [x, z] = spawnPoint();
     camera.position.set(x, EYE, z);
     vy.current = 0;
-    hp.current = MAX_HP;
+    hp.current = maxHp;
     dead.current = false;
-    ammo.current = weapon.mag;
+    ammo.current = magSize;
     reload.current = 0;
-    api.patch({ hp: MAX_HP, ammo: weapon.mag, reloading: false });
-  }, [api, camera, spawnPoint, weapon.mag]);
+    api.patch({ hp: maxHp, ammo: magSize, reloading: false });
+  }, [api, camera, spawnPoint, magSize]);
 
   const makeEnemy = useCallback(
     (id: number, tier: EnemyRuntime["tier"], x: number, z: number): EnemyRuntime => {
@@ -374,8 +392,9 @@ function World(
     setExperienceOrbKeys([]);
     timeLeft.current = mode === "train" ? drill.seconds : TRAIN_TIME;
     duelScore.current = {};
+    usedPhoenix.current = false;
     respawn();
-    api.patch({ ...initialHud(weapon.mag), time: timeLeft.current, locked: touchMode.current });
+    api.patch({ ...initialHud(magSize), time: timeLeft.current, locked: touchMode.current });
     if (mode === "train") startTraining();
     else if (mode === "dungeon") startWave(1, Math.floor(Math.random() * 1e9));
     else if (mode === "coop") {
@@ -400,7 +419,7 @@ function World(
       setTimeout(() => api.patch({ banner: null, sub: null }), 2200);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, mode, respawn, startTraining, startWave, weapon.mag]);
+  }, [api, mode, respawn, startTraining, startWave, magSize]);
 
   props.startRef.current = begin;
 
@@ -469,7 +488,7 @@ function World(
         if (e.to !== playerId() || dead.current || over.current) return;
         hp.current = Math.max(0, hp.current - reducedDamage(e.dmg));
         api.patch({ hp: hp.current, hurt: Date.now() });
-        if (hp.current <= 0) {
+        if (hp.current <= 0 && !tryPhoenix()) {
           dead.current = true;
           props.statsRef.current.deaths++;
           respawnAt.current = clock.current + 3;
@@ -666,8 +685,8 @@ function World(
   ]);
 
   function startReload() {
-    if (reload.current > 0 || ammo.current === weapon.mag || dead.current) return;
-    reload.current = weapon.reloadTime;
+    if (reload.current > 0 || ammo.current === magSize || dead.current) return;
+    reload.current = reloadTime;
     api.patch({ reloading: true });
   }
   props.reloadRef.current = startReload;
@@ -709,6 +728,10 @@ function World(
       props.statsRef.current.kills++;
       api.feed(`${props.playerName} ▸ ${mode === "train" ? (botDrill ? "BOT" : "DUMMY") : en.tier.toUpperCase()}`);
       if (mode === "dungeon" && underground) props.onDungeonKill?.(en.tier);
+      if (en.tier === "brute" && mode !== "train" && bruteDropsSkull(Math.random(), skullOwned)) {
+        addSkulls(1);
+        api.feed("☠ GOLD SKULL FOUND!");
+      }
       if (mode === "coop") {
         sendEvent(net?.channelRef.current ?? null, {
           type: "kill",
@@ -766,7 +789,7 @@ function World(
         for (const en of enemies.current) {
           if (!en.alive) continue;
           const d = Math.hypot(en.x - end.x, en.z - end.z, Math.max(0, end.y - 2));
-          const splash = splashDamage(weapon, d);
+          const splash = Math.round(splashDamage(weapon, d) * bonuses.damageMult);
           if (splash > 0) {
             landed = true;
             damageEnemy(en, splash);
@@ -788,7 +811,7 @@ function World(
       if (!hit) continue;
       const u = hit.object.userData;
       const headshot = hit.point.y > 1.75;
-      const dmg = Math.round(weapon.damage * (headshot ? 1.5 : 1) * closeRangeMultiplier(weapon, hit.distance));
+      const dmg = Math.round(weapon.damage * bonuses.damageMult * (headshot ? 1.5 : 1) * closeRangeMultiplier(weapon, hit.distance));
       if (weapon.damage === 0) continue;
       if (u.enemyId !== undefined) {
         const en = enemies.current.find((e) => e.id === u.enemyId);
@@ -832,6 +855,13 @@ function World(
     if (clearedWave.current >= n) return;
     clearedWave.current = n;
     const finalDungeonWave = isFinalDungeonWave(mode, n, props.dungeonVariant);
+    if (mode === "dungeon") {
+      const skulls = underground ? undergroundRoomSkulls(n, skullOwned) : finalDungeonWave ? dungeonClearSkulls(difficulty, skullOwned) : 0;
+      if (skulls > 0) {
+        addSkulls(skulls);
+        api.feed(`☠ +${skulls} GOLD SKULL${skulls > 1 ? "S" : ""}`);
+      }
+    }
     if (finalDungeonWave) {
       over.current = true;
       document.exitPointerLock?.();
@@ -953,11 +983,20 @@ function World(
       reload.current -= dt;
       if (reload.current <= 0) {
         reload.current = 0;
-        ammo.current = weapon.mag;
-        api.patch({ ammo: weapon.mag, reloading: false });
+        ammo.current = magSize;
+        api.patch({ ammo: magSize, reloading: false });
       }
     }
     if (live && !dead.current && firing.current && cooldown.current <= 0 && ammo.current > 0 && reload.current <= 0) fire();
+
+    // reward-tree regen: heal after 4 s without taking damage
+    if (hp.current < prevHp.current) lastHurtAt.current = clock.current;
+    if (bonuses.regenPerSecond > 0 && live && !dead.current && hp.current < maxHp && clock.current - lastHurtAt.current > 4) {
+      const before = Math.floor(hp.current);
+      hp.current = Math.min(maxHp, hp.current + bonuses.regenPerSecond * dt);
+      if (Math.floor(hp.current) !== before) api.patch({ hp: Math.floor(hp.current) });
+    }
+    prevHp.current = hp.current;
 
     // training timer
     if (mode === "train" && live) {
@@ -969,6 +1008,15 @@ function World(
         over.current = true;
         document.exitPointerLock?.();
         const acc = shots.current ? Math.round((hits.current / shots.current) * 100) : 0;
+        if (botDrill) {
+          const today = new Date().toISOString().slice(0, 10);
+          const won = botDuelSkulls(props.trainLevel ?? 1, false, getSkullState().botDuelDay, today);
+          if (won) {
+            addSkulls(won);
+            markBotDuelDay(today);
+            api.feed("☠ +1 GOLD SKULL (daily Bot Duel)");
+          }
+        }
         api.patch({
           over: {
             title: `${drill.name.toUpperCase()} COMPLETE`,
@@ -1102,7 +1150,7 @@ function World(
           if (hitPlayer && !dead.current) {
             hp.current = Math.max(0, hp.current - reducedDamage(e.damage));
             api.patch({ hp: hp.current, hurt: Date.now() });
-            if (hp.current <= 0) {
+            if (hp.current <= 0 && !tryPhoenix()) {
               dead.current = true;
               props.statsRef.current.deaths++;
               if (botDrill) {
@@ -1169,7 +1217,7 @@ function World(
         }
         api.patch({ hp: hp.current, hurt: Date.now() });
         api.feed("ENCHANTER ▸ ARCANE WAVE");
-        if (hp.current <= 0) {
+        if (hp.current <= 0 && !tryPhoenix()) {
           dead.current = true;
           props.statsRef.current.deaths++;
           over.current = true;
@@ -1194,7 +1242,7 @@ function World(
           e.cd = 1.1;
           hp.current = Math.max(0, hp.current - reducedDamage(Math.max(2, Math.round(e.damage * 0.55))));
           api.patch({ hp: hp.current, hurt: Date.now() });
-          if (hp.current <= 0) {
+          if (hp.current <= 0 && !tryPhoenix()) {
             dead.current = true;
             props.statsRef.current.deaths++;
             if (mode === "dungeon") {
@@ -1310,7 +1358,7 @@ function World(
     recoil.current *= Math.exp(-12 * dt);
     const bob = move.lengthSq() && grounded ? Math.sin(state.clock.elapsedTime * 12) * 0.015 : 0;
     if (gun.current) {
-      const reloadProgress = reload.current > 0 ? 1 - reload.current / weapon.reloadTime : 0;
+      const reloadProgress = reload.current > 0 ? 1 - reload.current / reloadTime : 0;
       const reloadPose = Math.sin(reloadProgress * Math.PI);
       gun.current.visible = !aiming.current && !dead.current;
       gun.current.position.copy(camera.position);
@@ -1495,7 +1543,8 @@ function World(
 
 export function Arena(props: ArenaProps) {
   const weapon = WEAPONS[props.weapon];
-  const [hud, setHud] = useState<Hud>(() => initialHud(weapon.mag));
+  const magSize = Math.max(1, Math.round(weapon.mag * currentBonuses().magMult));
+  const [hud, setHud] = useState<Hud>(() => initialHud(magSize));
   const [knifeMenu, setKnifeMenu] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<GameChatMessage[]>([]);
@@ -1777,7 +1826,7 @@ export function Arena(props: ArenaProps) {
               <span className="fps-micro-label">VITALS</span>
               <span className="fps-health-value">
                 <span>{hud.hp}</span>
-                <small> / 100</small>
+                <small> / {MAX_HP + currentBonuses().hpBonus}</small>
               </span>
             </div>
             <div className="fps-health-track mt-2" role="progressbar" aria-label="Health" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hud.hp}>
@@ -1824,7 +1873,7 @@ export function Arena(props: ArenaProps) {
                 <>
                   <span className="fps-ammo-current">{hud.ammo}</span>
                   <span className="fps-ammo-divider">/</span>
-                  <span className="fps-ammo-total">{weapon.mag}</span>
+                  <span className="fps-ammo-total">{magSize}</span>
                 </>
               )}
             </div>

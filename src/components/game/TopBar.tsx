@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSkulls } from "@/game/skulls";
 import { useProgress } from "./useProgress";
 import { AccountDialog } from "./AccountDialog";
-import { signOut } from "@/game/progress";
+import { hasCountryWeapons, signOut } from "@/game/progress";
 
 const NAV = [
   { to: "/racing", label: "3D Car Race" },
@@ -12,6 +13,7 @@ const NAV = [
   { to: "/co-op", label: "Co-op & 1v1" },
   { to: "/cooking", label: "Cooking" },
   { to: "/armory", label: "Armory" },
+  { to: "/rewards", label: "Reward Tree" },
   { to: "/maps", label: "Maps" },
   { to: "/about", label: "About" },
 ] as const;
@@ -19,6 +21,9 @@ const NAV = [
 export function TopBar() {
   const p = useProgress();
   const [open, setOpen] = useState(false);
+  const skulls = useSkulls();
+  const [country, setCountry] = useState(false);
+  useEffect(() => setCountry(hasCountryWeapons()), [p.redeemedCodes]);
   return (
     <header className="site-header sticky top-0 z-30">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
@@ -41,8 +46,17 @@ export function TopBar() {
               {n.label}
             </Link>
           ))}
+          {country && (
+            <Link to="/country-weapons" className="site-nav-link site-nav-new" activeProps={{ className: "site-nav-link site-nav-new site-nav-active" }}>
+              Country Weapons
+            </Link>
+          )}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <Link to="/rewards" className="site-credit site-skull" title="Gold Skulls">
+            <span className="site-skull-icon" aria-hidden="true">☠</span>
+            <span className="mso-num">{skulls.skulls}</span>
+          </Link>
           <div className="site-credit">
             <span className="site-credit-icon" aria-hidden="true">
               ¢

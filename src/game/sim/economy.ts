@@ -16,6 +16,7 @@ import { addHotbarItem } from "./hotbar";
 import { waveCredits, type Difficulty } from "./waves";
 import { isFinalDungeonWave, DUNGEON_WAVES, DUNGEON_CLEAR_CREDITS } from "./progression";
 
+export const COUNTRY_WEAPONS_CODE = "whatrarevandas";
 export const UNLIMITED_CREDITS = Number.MAX_SAFE_INTEGER;
 export const AVATAR_PRICE = 1250;
 export type EconomyState = {
@@ -35,6 +36,7 @@ export type EconomyState = {
   avatarColors: AvatarColors;
   loot: LootInventory;
   racingUnlocked: boolean;
+  countryWeaponsUnlocked?: boolean;
   runId: string | null;
   wave: number;
   lastWaveAt: number;
@@ -63,7 +65,7 @@ export function freshEconomy(seed: Partial<EconomyState> = {}): EconomyState {
     credits: Math.min(1_000_000, Math.max(0, Math.floor(seed.credits ?? 0))),
     unlimitedMoney: false,
     redeemedCodes: (seed.redeemedCodes ?? []).filter(
-      (code) => code === "FREEMONEY" || code === "GUNRACE",
+      (code) => code === "FREEMONEY" || code === "GUNRACE" || code === COUNTRY_WEAPONS_CODE,
     ),
     weapons: [...new Set([STARTER_WEAPON, ...(seed.weapons ?? []).filter(isWeaponId)])],
     cosmetics: (seed.cosmetics ?? []).filter(isCosmeticId),
@@ -78,6 +80,7 @@ export function freshEconomy(seed: Partial<EconomyState> = {}): EconomyState {
     avatarColors: seed.avatarColors ?? DEFAULT_AVATAR_COLORS,
     loot: seed.loot ?? structuredClone(EMPTY_LOOT_INVENTORY),
     racingUnlocked: seed.racingUnlocked ?? false,
+    countryWeaponsUnlocked: seed.countryWeaponsUnlocked ?? (seed.redeemedCodes ?? []).includes(COUNTRY_WEAPONS_CODE),
     runId: null,
     wave: 0,
     lastWaveAt: 0,
@@ -105,7 +108,7 @@ export function applyEconomyAction(
     case "load":
       break;
     case "code": {
-      const code = action.code.trim().toUpperCase();
+      const code = action.code.trim(); // codes are case-sensitive
       if (state.redeemedCodes.includes(code))
         throw new Error("That code has already been redeemed");
       if (code === "INFMONEOWNERONLY") {
@@ -124,6 +127,9 @@ export function applyEconomyAction(
       } else if (code === "GUNRACE") {
         state.racingUnlocked = true;
         reward = "Car race code redeemed";
+      } else if (code === COUNTRY_WEAPONS_CODE) {
+        state.countryWeaponsUnlocked = true;
+        reward = "Country Weapons tab unlocked";
       } else throw new Error("Unknown code");
       state.redeemedCodes.push(code);
       break;

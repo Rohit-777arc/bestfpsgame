@@ -14,10 +14,12 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as ArmoryRouteImport } from './routes/armory'
 import { Route as CoOpRouteImport } from './routes/co-op'
 import { Route as CookingRouteImport } from './routes/cooking'
+import { Route as CountryWeaponsRouteImport } from './routes/country-weapons'
 import { Route as MapsRouteImport } from './routes/maps'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RacingRouteImport } from './routes/racing'
+import { Route as RewardsRouteImport } from './routes/rewards'
 import { Route as TrainRouteImport } from './routes/train'
 import { Route as VehiclesRouteImport } from './routes/vehicles'
 
@@ -46,6 +48,11 @@ const CookingRoute = CookingRouteImport.update({
   path: '/cooking',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CountryWeaponsRoute = CountryWeaponsRouteImport.update({
+  id: '/country-weapons',
+  path: '/country-weapons',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MapsRoute = MapsRouteImport.update({
   id: '/maps',
   path: '/maps',
@@ -66,6 +73,11 @@ const RacingRoute = RacingRouteImport.update({
   path: '/racing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RewardsRoute = RewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrainRoute = TrainRouteImport.update({
   id: '/train',
   path: '/train',
@@ -83,10 +95,12 @@ export interface FileRoutesByFullPath {
   '/armory': typeof ArmoryRoute
   '/co-op': typeof CoOpRoute
   '/cooking': typeof CookingRoute
+  '/country-weapons': typeof CountryWeaponsRoute
   '/maps': typeof MapsRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/racing': typeof RacingRoute
+  '/rewards': typeof RewardsRoute
   '/train': typeof TrainRoute
   '/vehicles': typeof VehiclesRoute
 }
@@ -96,10 +110,12 @@ export interface FileRoutesByTo {
   '/armory': typeof ArmoryRoute
   '/co-op': typeof CoOpRoute
   '/cooking': typeof CookingRoute
+  '/country-weapons': typeof CountryWeaponsRoute
   '/maps': typeof MapsRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/racing': typeof RacingRoute
+  '/rewards': typeof RewardsRoute
   '/train': typeof TrainRoute
   '/vehicles': typeof VehiclesRoute
 }
@@ -110,10 +126,12 @@ export interface FileRoutesById {
   '/armory': typeof ArmoryRoute
   '/co-op': typeof CoOpRoute
   '/cooking': typeof CookingRoute
+  '/country-weapons': typeof CountryWeaponsRoute
   '/maps': typeof MapsRoute
   '/play': typeof PlayRoute
   '/profile': typeof ProfileRoute
   '/racing': typeof RacingRoute
+  '/rewards': typeof RewardsRoute
   '/train': typeof TrainRoute
   '/vehicles': typeof VehiclesRoute
 }
@@ -125,10 +143,12 @@ export interface FileRouteTypes {
     | '/armory'
     | '/co-op'
     | '/cooking'
+    | '/country-weapons'
     | '/maps'
     | '/play'
     | '/profile'
     | '/racing'
+    | '/rewards'
     | '/train'
     | '/vehicles'
   fileRoutesByTo: FileRoutesByTo
@@ -138,10 +158,12 @@ export interface FileRouteTypes {
     | '/armory'
     | '/co-op'
     | '/cooking'
+    | '/country-weapons'
     | '/maps'
     | '/play'
     | '/profile'
     | '/racing'
+    | '/rewards'
     | '/train'
     | '/vehicles'
   id:
@@ -151,10 +173,12 @@ export interface FileRouteTypes {
     | '/armory'
     | '/co-op'
     | '/cooking'
+    | '/country-weapons'
     | '/maps'
     | '/play'
     | '/profile'
     | '/racing'
+    | '/rewards'
     | '/train'
     | '/vehicles'
   fileRoutesById: FileRoutesById
@@ -165,10 +189,12 @@ export interface RootRouteChildren {
   ArmoryRoute: typeof ArmoryRoute
   CoOpRoute: typeof CoOpRoute
   CookingRoute: typeof CookingRoute
+  CountryWeaponsRoute: typeof CountryWeaponsRoute
   MapsRoute: typeof MapsRoute
   PlayRoute: typeof PlayRoute
   ProfileRoute: typeof ProfileRoute
   RacingRoute: typeof RacingRoute
+  RewardsRoute: typeof RewardsRoute
   TrainRoute: typeof TrainRoute
   VehiclesRoute: typeof VehiclesRoute
 }
@@ -210,6 +236,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CookingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/country-weapons': {
+      id: '/country-weapons'
+      path: '/country-weapons'
+      fullPath: '/country-weapons'
+      preLoaderRoute: typeof CountryWeaponsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/maps': {
       id: '/maps'
       path: '/maps'
@@ -238,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RacingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rewards': {
+      id: '/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof RewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/train': {
       id: '/train'
       path: '/train'
@@ -261,10 +301,12 @@ const rootRouteChildren: RootRouteChildren = {
   ArmoryRoute: ArmoryRoute,
   CoOpRoute: CoOpRoute,
   CookingRoute: CookingRoute,
+  CountryWeaponsRoute: CountryWeaponsRoute,
   MapsRoute: MapsRoute,
   PlayRoute: PlayRoute,
   ProfileRoute: ProfileRoute,
   RacingRoute: RacingRoute,
+  RewardsRoute: RewardsRoute,
   TrainRoute: TrainRoute,
   VehiclesRoute: VehiclesRoute,
 }

@@ -18,6 +18,8 @@ import {
   redeemCode,
   spinLottery,
 } from "@/game/progress";
+import { addSkulls } from "@/game/skulls";
+import { lotteryDropsSkull } from "@/game/sim/rewardTree";
 import { ARMOUR_REDUCTION, COSMETICS, type CosmeticId } from "@/game/sim/cosmetics";
 import { canCraft, canEnchant, CRAFTING_RECIPES, ENCHANTMENTS } from "@/game/sim/dungeonLoot";
 import {
@@ -156,6 +158,10 @@ function ArmoryPage() {
       setRolling(null);
       setLotteryPrize(prize);
       toast.success(prize ? `Lucky draw: ${prize} coins!` : "No coins this time — try again!");
+      if (lotteryDropsSkull(Math.random())) {
+        addSkulls(1);
+        toast.success("☠ JACKPOT! You found a Gold Skull!");
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not spin the lottery");
     } finally {
@@ -527,10 +533,10 @@ function ArmoryPage() {
               <input
                 aria-label="Enter reward code"
                 value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32))}
+                onChange={(event) => setCode(event.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 32))}
                 placeholder="ENTER CODE"
                 maxLength={32}
-                autoCapitalize="characters"
+                autoCapitalize="none"
                 spellCheck={false}
               />
               <button className="mso-btn" type="submit" disabled={!code.trim() || codeBusy || p.kind === "loading"}>{codeBusy ? "REDEEMING…" : "REDEEM"}</button>

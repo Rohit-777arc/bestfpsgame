@@ -94,7 +94,7 @@
 @keyframes rune-spin { to { transform:rotate(360deg); } }
 .codes-panel { max-width:760px; padding:2rem; }
 .codes-form { display:flex; gap:.7rem; margin-top:1.25rem; }
-.codes-form input { flex:1; min-width:0; border:1px solid oklch(1 0 0/.18); border-radius:8px; background:#0d1519; padding:.8rem 1rem; letter-spacing:.12em; text-transform:uppercase; }
+.codes-form input { flex:1; min-width:0; border:1px solid oklch(1 0 0/.18); border-radius:8px; background:#0d1519; padding:.8rem 1rem; letter-spacing:.12em; }
 .codes-status { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-top:1.25rem; }
 .knife-selection { position:absolute; z-index:30; left:50%; top:44%; width:min(520px,calc(100% - 2rem)); transform:translate(-50%,-50%); border:1px solid #f2c86a88; border-radius:14px; padding:1.25rem; background:#10161bea; box-shadow:0 20px 70px #000b; backdrop-filter:blur(12px); text-align:center; }
 .knife-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.75rem; margin-top:1rem; }
@@ -2883,3 +2883,93 @@ body:has(.racing-3d-shell) [data-first-visit="true"] {
   .crate-reveal.is-revealed .crate-reveal-icon,
   .profile-operator-preview { animation: none; }
 }
+
+/* ===== Gold Skulls + Reward Tree ===== */
+:root {
+  --skull-gold: oklch(0.84 0.16 85);
+  --skull-gold-deep: oklch(0.62 0.15 65);
+  --rt-bg: oklch(0.13 0.03 280);
+}
+.site-skull { text-decoration: none; }
+.site-skull-icon {
+  color: var(--skull-gold);
+  text-shadow: 0 0 10px color-mix(in oklab, var(--skull-gold) 70%, transparent);
+  animation: skull-pulse 2.4s ease-in-out infinite;
+}
+@keyframes skull-pulse { 50% { text-shadow: 0 0 18px var(--skull-gold); transform: scale(1.12); } }
+.site-nav-new { color: var(--skull-gold); }
+
+.rt-page { position: relative; min-height: calc(100vh - 64px); overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, oklch(0.24 0.08 290 / .9), var(--rt-bg) 60%), var(--rt-bg); }
+.rt-stars { position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, var(--foreground) 50%, transparent 51%),
+    radial-gradient(1px 1px at 72% 12%, var(--foreground) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 38% 68%, var(--skull-gold) 50%, transparent 51%),
+    radial-gradient(1px 1px at 86% 58%, var(--foreground) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 22% 86%, var(--foreground) 50%, transparent 51%),
+    radial-gradient(1px 1px at 58% 92%, var(--skull-gold) 50%, transparent 51%);
+  background-size: 420px 420px; animation: rt-drift 60s linear infinite; }
+@keyframes rt-drift { to { background-position: 420px -420px; } }
+.rt-header { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.rt-wallet { display: flex; align-items: center; gap: .9rem; padding: .8rem 1.3rem; border-radius: 18px;
+  border: 2px solid color-mix(in oklab, var(--skull-gold) 60%, transparent);
+  background: linear-gradient(160deg, oklch(0.25 0.06 80 / .55), oklch(0.15 0.03 280 / .8));
+  box-shadow: 0 0 40px -8px color-mix(in oklab, var(--skull-gold) 55%, transparent), inset 0 1px 0 oklch(1 0 0 / .15); }
+.rt-wallet-skull { font-size: 2.6rem; line-height: 1; color: var(--skull-gold); filter: drop-shadow(0 0 12px var(--skull-gold)); animation: skull-pulse 2.4s ease-in-out infinite; }
+.rt-wallet-num { font-size: 2.2rem; line-height: 1; color: var(--skull-gold); }
+.rt-wallet-label { font-size: .7rem; font-weight: 800; letter-spacing: .18em; color: var(--muted-foreground); }
+
+.rt-layout { position: relative; display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) { .rt-layout { grid-template-columns: minmax(0, 1fr) 340px; } }
+.rt-board { position: relative; aspect-ratio: 1; width: 100%; max-width: 680px; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle, oklch(0.2 0.05 290 / .6), transparent 70%);
+  box-shadow: inset 0 0 80px oklch(0 0 0 / .5); }
+.rt-board::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; border: 1px dashed oklch(1 0 0 / .1); animation: rt-spin 90s linear infinite; }
+@keyframes rt-spin { to { transform: rotate(360deg); } }
+.rt-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rt-line-base { stroke: oklch(1 0 0 / .14); stroke-width: .7; stroke-linecap: round; stroke-dasharray: 1.2 1.2; }
+.rt-line-glow { stroke-width: 2.2; opacity: .55; }
+.rt-line-lit { stroke-width: .9; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: rt-fill .7s ease-out forwards; }
+@keyframes rt-fill { to { stroke-dashoffset: 0; } }
+.rt-core { position: absolute; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, var(--skull-gold), var(--skull-gold-deep) 60%, oklch(0.3 0.08 50));
+  box-shadow: 0 0 50px var(--skull-gold), inset 0 -6px 14px oklch(0 0 0 / .4); animation: rt-core 3s ease-in-out infinite; }
+.rt-core span { font-size: clamp(1.6rem, 5vw, 3rem); color: oklch(0.2 0.03 60); }
+@keyframes rt-core { 50% { box-shadow: 0 0 80px var(--skull-gold), inset 0 -6px 14px oklch(0 0 0 / .4); transform: translate(-50%, -50%) scale(1.05); } }
+.rt-branch-label { position: absolute; transform: translate(-50%, -50%); font-size: .62rem; font-weight: 900; letter-spacing: .2em; pointer-events: none; text-shadow: 0 0 10px currentColor; }
+
+.rt-node { position: absolute; width: 8.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 22%; display: grid; place-items: center;
+  border: 3px solid color-mix(in oklab, var(--branch) 35%, transparent); background: oklch(0.18 0.02 280);
+  transition: transform .2s, box-shadow .2s, border-color .2s; cursor: pointer; }
+.rt-node-icon { font-size: clamp(1rem, 3vw, 1.7rem); }
+.rt-final { width: 10.5%; border-radius: 50%; }
+.rt-locked { opacity: .45; filter: grayscale(.8); }
+.rt-available { border-color: var(--branch); box-shadow: 0 0 0 0 var(--branch); animation: rt-ready 1.6s ease-out infinite; }
+@keyframes rt-ready { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--branch) 70%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
+.rt-owned { border-color: var(--branch); background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--branch) 70%, white 10%), color-mix(in oklab, var(--branch) 40%, black));
+  box-shadow: 0 0 26px color-mix(in oklab, var(--branch) 80%, transparent); animation: rt-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes rt-pop { 0% { transform: translate(-50%, -50%) scale(.6); } 100% { transform: translate(-50%, -50%) scale(1); } }
+.rt-node:hover { transform: translate(-50%, -50%) scale(1.12); }
+.rt-selected { outline: 3px solid var(--foreground); outline-offset: 4px; }
+.rt-burst { position: absolute; inset: 50%; pointer-events: none; }
+.rt-burst i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--skull-gold); box-shadow: 0 0 8px var(--skull-gold);
+  animation: rt-spark .8s ease-out forwards; transform: rotate(var(--a)) translateX(0); }
+@keyframes rt-spark { to { transform: rotate(var(--a)) translateX(70px) scale(.2); opacity: 0; } }
+
+.rt-side { display: flex; flex-direction: column; gap: 1rem; }
+.rt-detail, .rt-sources { border-radius: 18px; padding: 1.25rem; border: 2px solid oklch(1 0 0 / .1);
+  background: linear-gradient(170deg, oklch(0.22 0.03 280 / .9), oklch(0.15 0.02 280 / .95)); backdrop-filter: blur(8px); }
+.rt-detail { border-color: color-mix(in oklab, var(--branch) 55%, transparent); box-shadow: 0 0 40px -12px var(--branch); }
+.rt-detail-top { display: flex; align-items: center; gap: .9rem; }
+.rt-detail-icon { font-size: 2.2rem; width: 3.6rem; height: 3.6rem; display: grid; place-items: center; border-radius: 14px;
+  background: color-mix(in oklab, var(--branch) 25%, transparent); border: 2px solid var(--branch); }
+.rt-detail-branch { font-size: .7rem; font-weight: 900; letter-spacing: .16em; color: var(--branch); }
+.rt-detail-desc { margin: 1rem 0; color: var(--muted-foreground); }
+.rt-buy { width: 100%; }
+.rt-sources ul { margin: .75rem 0; display: flex; flex-direction: column; gap: .5rem; }
+.rt-sources li { display: flex; justify-content: space-between; gap: .75rem; font-size: .9rem; border-bottom: 1px solid oklch(1 0 0 / .07); padding-bottom: .4rem; }
+.rt-sources b { color: var(--skull-gold); white-space: nowrap; }
+
+.cw-soon { font-size: clamp(2rem, 6vw, 3.4rem); color: var(--skull-gold); letter-spacing: .1em;
+  text-shadow: 0 0 24px color-mix(in oklab, var(--skull-gold) 60%, transparent); animation: skull-pulse 2.4s ease-in-out infinite; }

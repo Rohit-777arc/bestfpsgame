@@ -19,6 +19,8 @@ import { ExperienceBar } from "@/components/game/ExperienceBar";
 import { createUndergroundRoom, stepUndergroundRoom, canLeaveUndergroundRoom, undergroundBlocked, undergroundFloorHeight } from "@/game/sim/underground";
 import { isFinalDungeonWave, DUNGEON_WAVES, enemyExperience } from "@/game/sim/progression";
 import { playExperiencePickup, playLevelUp } from "@/game/audio";
+import { footstep, gunshot, hitTick, hurtThump, landThud, reloadClick, setMusicMood } from "@/game/sfx";
+import { stepInterval, surfaceAt } from "@/game/sim/surfaces";
 import { isCoordinator, playerId, sendEvent, sendState, type NetBus, type NetEvent, type RosterEntry } from "@/game/net";
 import { addSkulls, currentBonuses, getSkullState, markBotDuelDay } from "@/game/skulls";
 import { botDuelSkulls, bruteDropsSkull, dungeonClearSkulls, undergroundRoomSkulls } from "@/game/sim/rewardTree";
@@ -175,6 +177,9 @@ function World(
   const reloadTime = weapon.reloadTime * bonuses.reloadMult;
   const maxHp = MAX_HP + bonuses.hpBonus;
   const usedPhoenix = useRef(false);
+  const stepTimer = useRef(0);
+  const musicMood = useRef<"calm" | "combat" | null>(null);
+  useEffect(() => () => setMusicMood("off"), []);
   const prevHp = useRef(maxHp);
   const lastHurtAt = useRef(-99);
   const reducedDamage = (damage: number) =>
@@ -687,6 +692,7 @@ function World(
   function startReload() {
     if (reload.current > 0 || ammo.current === magSize || dead.current) return;
     reload.current = reloadTime;
+    reloadClick();
     api.patch({ reloading: true });
   }
   props.reloadRef.current = startReload;
@@ -764,6 +770,7 @@ function World(
   function fire() {
     shots.current++;
     cooldown.current = shotInterval(weapon);
+    gunshot(weapon.model.kind);
     ammo.current--;
     recoil.current = 1;
     camera.updateMatrixWorld();
@@ -837,7 +844,10 @@ function World(
         dmg: remoteDmg,
       });
     }
-    if (landed) hits.current++;
+    if (landed) {
+      hits.current++;
+      hitTick();
+    }
     api.patch({
       ammo: ammo.current,
       shots: shots.current,
@@ -963,6 +973,7 @@ function World(
     camera.position.y += vy.current * dt;
     if (camera.position.y - EYE < floor) {
       camera.position.y = EYE + floor;
+      if (vy.current < -7) landThud(surfaceAt(props.map, camera.position.x, camera.position.z, underground));
       vy.current = 0;
     }
     if (move.lengthSq()) {
@@ -975,6 +986,12 @@ function World(
       const arenaLimit = underground ? UNDERGROUND_ROOM_HALF_SIZE - 0.7 : ARENA - 0.5;
       camera.position.x = THREE.MathUtils.clamp(camera.position.x, -arenaLimit, arenaLimit);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z, -arenaLimit, arenaLimit);
+      stepTimer.current -= dt;
+      if (grounded && live && stepTimer.current <= 0) {
+        const sprint = !!k.ShiftLeft;
+        stepTimer.current = stepInterval(sprint, aiming.current);
+        footstep(surfaceAt(props.map, camera.position.x, camera.position.z, underground), sprint);
+      }
     }
 
     // weapon
@@ -990,7 +1007,17 @@ function World(
     if (live && !dead.current && firing.current && cooldown.current <= 0 && ammo.current > 0 && reload.current <= 0) fire();
 
     // reward-tree regen: heal after 4 s without taking damage
-    if (hp.current < prevHp.current) lastHurtAt.current = clock.current;
+    if (hp.current < prevHp.current) {
+      lastHurtAt.current = clock.current;
+      hurtThump();
+    }
+    {
+      const fighting = live && !over.current && enemies.current.some((e) => e.alive) && mode !== "train" ? "combat" : live && mode === "train" && botDrill ? "combat" : "calm";
+      if (fighting !== musicMood.current) {
+        musicMood.current = fighting;
+        setMusicMood(fighting);
+      }
+    }
     if (bonuses.regenPerSecond > 0 && live && !dead.current && hp.current < maxHp && clock.current - lastHurtAt.current > 4) {
       const before = Math.floor(hp.current);
       hp.current = Math.min(maxHp, hp.current + bonuses.regenPerSecond * dt);

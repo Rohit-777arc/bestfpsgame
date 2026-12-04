@@ -3,18 +3,29 @@ import type { MapDef } from "@/game/sim/maps";
 
 function groundTexture(map: MapDef): THREE.CanvasTexture {
   const c = document.createElement("canvas");
-  c.width = c.height = 256;
+  c.width = c.height = 512;
   const g = c.getContext("2d")!;
   g.fillStyle = map.groundBase;
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 3000; i++) {
+  g.fillRect(0, 0, 512, 512);
+  // large soft blotches break up the tiling
+  for (let i = 0; i < 70; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, r = 20 + Math.random() * 70;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    const dark = Math.random() < 0.5;
+    grad.addColorStop(0, dark ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.08)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < 12000; i++) {
     const s = Math.random() * map.groundFleck - map.groundFleck / 2;
     g.fillStyle = s >= 0 ? `rgba(255,255,255,${Math.min(0.25, s / 80)})` : `rgba(0,0,0,${Math.min(0.25, -s / 80)})`;
-    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(20, 20);
+  t.repeat.set(12, 12);
+  t.anisotropy = 8;
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -37,7 +48,29 @@ function crateTexture(map: MapDef): THREE.CanvasTexture {
   return t;
 }
 
-export { groundTexture, crateTexture };
+/** Stacked blocks with mortar lines for arena walls. */
+function wallTexture(map: MapDef): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 64;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, 256, 64);
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 8; col++) {
+      const shade = 200 + Math.floor(Math.random() * 55);
+      g.fillStyle = `rgb(${shade},${shade},${shade})`;
+      g.fillRect(col * 32 + (row % 2) * 16 + 1, row * 16 + 1, 30, 14);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(map.neonSigns ? 10 : 14, 1);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export { groundTexture, crateTexture, wallTexture };
 
 /** Seeded masonry and aged timber: stable surfaces without texture shimmer. */
 export function dungeonTexture(kind: 'stone' | 'floor' | 'wood'): THREE.CanvasTexture {

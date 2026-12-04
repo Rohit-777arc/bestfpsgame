@@ -30,5 +30,5 @@ Approved plan: .lovable/plan/mexican-standof-game-hub-plan-2026-11-04.md
 - [x] 26. Plan session with the user
 - [ ] 27. Fix saved-account data errors (missing level/XP/outfit storage) — blocked: database update tool is failing
 - [x] 28. Reward tree (Slime RNG style) with a new rare currency
-- [ ] 29. Shooter: grass, footstep sounds, background music + fast combat music
-- [ ] 30. Shooter: better realism and graphics
+- [x] 29. Shooter: grass, footstep sounds, background music + fast combat music
+- [x] 30. Shooter: better realism and graphics

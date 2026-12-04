@@ -19,7 +19,9 @@ import { ExperienceBar } from "@/components/game/ExperienceBar";
 import { createUndergroundRoom, stepUndergroundRoom, canLeaveUndergroundRoom, undergroundBlocked, undergroundFloorHeight } from "@/game/sim/underground";
 import { isFinalDungeonWave, DUNGEON_WAVES, enemyExperience } from "@/game/sim/progression";
 import { playExperiencePickup, playLevelUp } from "@/game/audio";
-import { footstep, gunshot, hitTick, hurtThump, landThud, reloadClick, setMusicMood } from "@/game/sfx";
+import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
+import { getGraphics, setGraphics, type GraphicsQuality } from "@/game/graphics";
+import { footstep, getVolumes, setVolumes, gunshot, hitTick, hurtThump, landThud, reloadClick, setMusicMood } from "@/game/sfx";
 import { stepInterval, surfaceAt } from "@/game/sim/surfaces";
 import { isCoordinator, playerId, sendEvent, sendState, type NetBus, type NetEvent, type RosterEntry } from "@/game/net";
 import { addSkulls, currentBonuses, getSkullState, markBotDuelDay } from "@/game/skulls";
@@ -148,6 +150,8 @@ type Api = {
 const bulletGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.4, 6).rotateX(Math.PI / 2);
 const bulletMat = new THREE.MeshBasicMaterial({ color: "#ffe08a" });
 const sparkGeo = new THREE.SphereGeometry(0.12, 8, 8);
+const holeGeo = new THREE.CircleGeometry(0.06, 10);
+const holeMat = new THREE.MeshBasicMaterial({ color: "#151210", transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 
 function blocked(x: number, z: number, feet: number, pad = 0.4) {
   return CRATES.some((c) => feet < c.s - 0.1 && Math.abs(x - c.x) < c.s / 2 + pad && Math.abs(z - c.z) < c.s / 2 + pad);
@@ -163,6 +167,7 @@ function World(
     reloadRef: MutableRefObject<() => void>;
     statsRef: MutableRefObject<ArenaSessionStats>;
     paused: boolean;
+    quality: GraphicsQuality;
   },
 ) {
   const { mode, difficulty, net, api } = props;
@@ -178,6 +183,7 @@ function World(
   const maxHp = MAX_HP + bonuses.hpBonus;
   const usedPhoenix = useRef(false);
   const stepTimer = useRef(0);
+  const shake = useRef(0);
   const musicMood = useRef<"calm" | "combat" | null>(null);
   useEffect(() => () => setMusicMood("off"), []);
   const prevHp = useRef(maxHp);
@@ -710,6 +716,18 @@ function World(
     sparks.current.push({ m, life: 0.3, size: 1 });
   }
 
+  const holes = useRef<THREE.Mesh[]>([]);
+  function addBulletHole(hit: THREE.Intersection) {
+    if (!hit.face || !fx.current) return;
+    const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    const m = new THREE.Mesh(holeGeo, holeMat);
+    m.position.copy(hit.point).addScaledVector(normal, 0.01);
+    m.lookAt(hit.point.clone().add(normal));
+    fx.current.add(m);
+    holes.current.push(m);
+    if (holes.current.length > 40) fx.current.remove(holes.current.shift()!);
+  }
+
   function addBlast(at: THREE.Vector3, radius: number, color: string) {
     const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color, transparent: true }));
     m.position.copy(at);
@@ -834,6 +852,7 @@ function World(
         addSpark(end, true);
       } else {
         addSpark(end, false);
+        addBulletHole(hit);
       }
     }
     if (killedRemote && remoteDmg > 0) {
@@ -1010,6 +1029,7 @@ function World(
     if (hp.current < prevHp.current) {
       lastHurtAt.current = clock.current;
       hurtThump();
+      shake.current = 0.25;
     }
     {
       const fighting = live && !over.current && enemies.current.some((e) => e.alive) && mode !== "train" ? "combat" : live && mode === "train" && botDrill ? "combat" : "calm";
@@ -1024,6 +1044,11 @@ function World(
       if (Math.floor(hp.current) !== before) api.patch({ hp: Math.floor(hp.current) });
     }
     prevHp.current = hp.current;
+    if (shake.current > 0) {
+      shake.current = Math.max(0, shake.current - dt);
+      const k = shake.current * 0.06;
+      camera.rotation.z = (Math.random() - 0.5) * k;
+    } else if (camera.rotation.z !== 0 && !aiming.current) camera.rotation.z = 0;
 
     // training timer
     if (mode === "train" && live) {
@@ -1460,7 +1485,7 @@ function World(
 
   return (
     <>
-      {underground ? <UndergroundScene room={wave.current} doorRef={exitDoor} /> : <Scene map={MAPS[props.map]} />}
+      {underground ? <UndergroundScene room={wave.current} doorRef={exitDoor} /> : <Scene map={MAPS[props.map]} quality={props.quality} />}
       {enemyKeys.map((key) => {
         const id = Number(key.split(":")[1]);
         const e = enemies.current.find((x) => x.id === id);
@@ -1568,6 +1593,26 @@ function World(
   );
 }
 
+function VolumeSliders() {
+  const [vol, setVol] = useState(() => getVolumes());
+  const change = (key: "sfx" | "music", value: number) => {
+    const next = { ...vol, [key]: value };
+    setVol(next);
+    setVolumes(next);
+  };
+  return (
+    <div className="fps-volume mso-panel">
+      {(["music", "sfx"] as const).map((key) => (
+        <label key={key}>
+          <span>{key === "music" ? "MUSIC" : "SOUND"}</span>
+          <input type="range" min={0} max={100} value={Math.round(vol[key] * 100)} onChange={(e) => change(key, Number(e.target.value) / 100)} aria-label={key === "music" ? "Music volume" : "Sound volume"} />
+          <b>{Math.round(vol[key] * 100)}</b>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 export function Arena(props: ArenaProps) {
   const weapon = WEAPONS[props.weapon];
   const magSize = Math.max(1, Math.round(weapon.mag * currentBonuses().magMult));
@@ -1642,6 +1687,7 @@ export function Arena(props: ArenaProps) {
 
   const paused = !hud.locked && !hud.over;
   const map = MAPS[props.map];
+  const [quality, setQuality] = useState<GraphicsQuality>(() => getGraphics());
   const acc = hud.shots ? Math.round((hud.hits / hud.shots) * 100) : 0;
   const me = playerId();
   const hurtRecent = Date.now() - hud.hurt < 350;
@@ -1680,12 +1726,12 @@ export function Arena(props: ArenaProps) {
   return (
     <div className="fixed inset-0 z-40 bg-background" data-scene-ready="1">
       <Canvas
-        shadows
+        shadows={quality === "high" ? "soft" : true}
         gl={{
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: props.dungeonVariant === "underground" ? 1.15 : map.night ? 1.25 : 1.05,
         }}
-        dpr={[1, 2]}
+        dpr={quality === "high" ? [1, 2] : 1}
         camera={{ fov: 75, near: 0.05, position: [0, EYE, 0] }}
       >
         <World
@@ -1700,7 +1746,14 @@ export function Arena(props: ArenaProps) {
           touchInput={touchInput}
           reloadRef={reloadRef}
           statsRef={statsRef}
+          quality={quality}
         />
+        {quality === "high" && (
+          <EffectComposer multisampling={0}>
+            <Bloom intensity={0.55} luminanceThreshold={0.85} luminanceSmoothing={0.2} mipmapBlur />
+            <Vignette offset={0.3} darkness={0.55} />
+          </EffectComposer>
+        )}
       </Canvas>
 
       <TouchControls input={touchInput.current} scopedWeapon={weapon.scope} active={controlMode === "mobile"} onReload={() => reloadRef.current()} />
@@ -2019,6 +2072,15 @@ export function Arena(props: ArenaProps) {
                   : `WASD move · Mouse aim · Click shoot · Space jump · Shift sprint · R reload · 1-9 select item · Q drop · Bundle protected${weapon.scope ? " · Right-click scope" : ""}`}
               </p>
             )}
+            <VolumeSliders />
+            <div className="fps-gfx" role="group" aria-label="Graphics quality">
+              <span>GRAPHICS</span>
+              {(["low", "high"] as const).map((q) => (
+                <button key={q} type="button" className={`mso-btn ${quality === q ? "" : "mso-btn-ghost"}`} aria-pressed={quality === q} onClick={() => { setGraphics(q); setQuality(q); }}>
+                  {q.toUpperCase()}
+                </button>
+              ))}
+            </div>
             <div className="pointer-events-auto flex gap-3">
               <Button type="button" className="mso-btn" disabled={!controlMode} onClick={enterFight}>
                 {hasStarted ? "FIGHT" : "START"}

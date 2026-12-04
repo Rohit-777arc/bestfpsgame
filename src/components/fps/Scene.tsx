@@ -5,7 +5,9 @@ import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import type { MapDef } from "@/game/sim/maps";
 import { ARENA, BARRELS, CRATES, WALLS } from "@/game/sim/arena";
-import { dungeonTexture, groundTexture, crateTexture } from "./textures";
+import { dungeonTexture, groundTexture, crateTexture, wallTexture } from "./textures";
+import { Grass, Rocks } from "./Foliage";
+import type { GraphicsQuality } from "@/game/graphics";
 
 function neonSignTexture(text: string, color: string): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -33,8 +35,10 @@ const SIGNS: { text: string; color: string }[] = [
   { text: "RANK UP", color: "#3bb0ff" },
 ];
 
-export function Scene({ map }: { map: MapDef }) {
+export function Scene({ map, quality = "high" }: { map: MapDef; quality?: GraphicsQuality }) {
   const sand = useMemo(() => groundTexture(map), [map]);
+  const wall = useMemo(() => wallTexture(map), [map]);
+  const hi = quality === "high";
   const crate = useMemo(() => crateTexture(map), [map]);
   const signTex = useMemo(
     () => (map.neonSigns ? SIGNS.map((s) => neonSignTexture(s.text, s.color)) : null),
@@ -52,7 +56,8 @@ export function Scene({ map }: { map: MapDef }) {
         color={map.sunColor}
         shadow-bias={-0.0005}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={hi ? [2048, 2048] : [1024, 1024]}
+        shadow-radius={4}
         shadow-camera-left={-45}
         shadow-camera-right={45}
         shadow-camera-top={45}
@@ -78,7 +83,7 @@ export function Scene({ map }: { map: MapDef }) {
       {WALLS.map((w, i) => (
         <mesh key={i} position={[w.x, 2, w.z]} rotation-y={w.ry} userData={{ solid: true }} receiveShadow>
           <boxGeometry args={[ARENA * 2 + 2, 4, 1]} />
-          <meshStandardMaterial color={map.wallColor} roughness={0.9} />
+          <meshStandardMaterial map={wall} color={map.wallColor} roughness={0.9} />
         </mesh>
       ))}
 
@@ -106,6 +111,9 @@ export function Scene({ map }: { map: MapDef }) {
         ))}
 
       {map.trees && <JungleProps />}
+      {map.id === "desert" && <Grass count={hi ? 2600 : 900} minRadius={31} maxRadius={39} color="#6f7a3a" tip="#c9c27a" />}
+      {map.trees && <Grass count={hi ? 5000 : 1600} minRadius={2} maxRadius={39} color="#2f5a22" tip="#8fc45a" />}
+      {map.id !== "neon" && <Rocks count={hi ? 60 : 25} color={map.snow ? "#d7e3ea" : map.lava ? "#2c201c" : map.trees ? "#5d6650" : "#9a7a55"} />}
       {map.lava && <LavaProps />}
 
       {map.neonSigns &&

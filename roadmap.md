@@ -28,9 +28,9 @@ Approved plan: .lovable/plan/mexican-standof-game-hub-plan-2026-11-04.md
 - [ ] 24. Motorcycle mode: checkpoint time trials on a bike (from joyfulblasters)
 - [ ] 25. Remodel the 3D car race to look and feel better
 - [x] 26. Plan session with the user
-- [ ] 27. Fix saved-account data errors (missing level/XP/outfit storage) — blocked: database update tool is failing
+- [x] 27. Fix saved-account data errors (missing level/XP/outfit storage)
 - [x] 28. Reward tree (Slime RNG style) with a new rare currency
 - [x] 29. Shooter: grass, footstep sounds, background music + fast combat music
 - [x] 30. Shooter: better realism and graphics
 
-- [ ] 31. Fix economy loading error on opening the site (not a player connection problem)
+- [x] 31. Fix economy loading error on opening the site (not a player connection problem)

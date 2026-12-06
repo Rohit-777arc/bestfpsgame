@@ -1,9 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie, setCookie, getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
-import { getEconomyDatabase } from "../../db";
-import { playerEconomies } from "../../db/schema";
+import type { Json } from "@/integrations/supabase/types";
 import { getProfile } from "./profile.functions";
 import {
   applyEconomyAction,
@@ -113,30 +111,25 @@ export const updateEconomy = createServerFn({ method: "POST" })
       }
       playerId = `guest:${guestId}`;
     }
-    const db = getEconomyDatabase();
-    const result = await db.transaction(async (tx) => {
-      await tx
-        .insert(playerEconomies)
-        .values({ playerId, progress: freshEconomy(initial) })
-        .onConflictDoNothing();
-      const [row] = await tx
-        .select()
-        .from(playerEconomies)
-        .where(eq(playerEconomies.playerId, playerId))
-        .for("update");
-      const result = applyEconomyAction(
-        row.progress,
-        data.action as EconomyAction,
-        Math.random,
-        Date.now(),
-        crypto.randomUUID(),
-      );
-      await tx
-        .update(playerEconomies)
-        .set({ progress: result.state })
-        .where(eq(playerEconomies.playerId, playerId));
-      return result;
-    });
+    // Only server-verified account identity or the private guest cookie reaches
+    // the privileged wallet ledger. Browser input never chooses a player key.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { data: rows, error: readError } = await supabaseAdmin.rpc("economy_snapshot", {
+        guest_secret: playerId,
+        initial_progress: JSON.parse(JSON.stringify(freshEconomy(initial))) as Json,
+      });
+      const row = rows?.[0];
+      if (readError || !row) throw new Error("Saved purchases could not be loaded. Please try again.");
+      const current = row.progress as unknown as EconomyState;
+      const result = applyEconomyAction(current, data.action as EconomyAction, Math.random, Date.now(), crypto.randomUUID());
+      const { data: saved, error: saveError } = await supabaseAdmin.rpc("economy_save", {
+        guest_secret: playerId,
+        expected_revision: row.revision,
+        next_progress: JSON.parse(JSON.stringify(result.state)) as Json,
+      });
+      if (saveError) throw new Error("Could not save this purchase. Please try again.");
+      if (!saved) continue;
     return {
       ...result,
       state: {
@@ -144,4 +137,6 @@ export const updateEconomy = createServerFn({ method: "POST" })
         credits: result.state.unlimitedMoney ? UNLIMITED_CREDITS : result.state.credits,
       },
     };
+    }
+    throw new Error("Another purchase is being saved. Please try again.");
   });

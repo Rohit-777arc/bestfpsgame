@@ -32,3 +32,5 @@ Approved plan: .lovable/plan/mexican-standof-game-hub-plan-2026-11-04.md
 - [x] 28. Reward tree (Slime RNG style) with a new rare currency
 - [x] 29. Shooter: grass, footstep sounds, background music + fast combat music
 - [x] 30. Shooter: better realism and graphics
+
+- [ ] 31. Fix economy loading error on opening the site (not a player connection problem)

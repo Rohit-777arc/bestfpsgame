@@ -82,7 +82,7 @@ export const openWeaponCrate = createServerFn({ method: "POST" })
 export const spinCreditLottery = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: result, error } = await context.supabase.rpc("spin_credit_lottery", {});
+    const { data: result, error } = await context.supabase.rpc("spin_credit_lottery");
     if (error || !result?.[0]) throw new Error(error?.message ?? "Could not spin the lottery");
     return { prize: result[0].prize, credits: result[0].credits };
   });
@@ -90,7 +90,7 @@ export const spinCreditLottery = createServerFn({ method: "POST" })
 export const unlockAvatarCustomization = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: result, error } = await context.supabase.rpc("unlock_avatar_customization", {});
+    const { data: result, error } = await context.supabase.rpc("unlock_avatar_customization");
     if (error || !result?.[0]) throw new Error(error?.message ?? "Could not unlock customization");
     return { credits: result[0].credits, unlocked: result[0].unlocked };
   });
@@ -488,7 +488,7 @@ export const importGuestProgress = createServerFn({ method: "POST" })
       "import_guest_weapon_skins",
       {
         skin_ids: validWeaponSkins,
-        equipped_skin: data.equippedWeaponSkin,
+        equipped_skin: data.equippedWeaponSkin ?? "",
       },
     );
     if (importSkinsError) throw new Error("Could not import weapon skins");

@@ -14,12 +14,59 @@ export type Database = {
   }
   public: {
     Tables: {
+      player_economies: {
+        Row: {
+          player_id: string
+          progress: NonNullable<Json>
+          revision: number
+        }
+        ComputedFields: never
+        Insert: {
+          player_id: string
+          progress: NonNullable<Json>
+          revision?: number
+        }
+        Update: {
+          player_id?: string
+          progress?: NonNullable<Json>
+          revision?: number
+        }
+        Relationships: []
+      }
+      profile_cosmetics: {
+        Row: {
+          acquired_at: string
+          cosmetic_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          cosmetic_id: string
+          user_id: string
+        }
+        Update: {
+          acquired_at?: string
+          cosmetic_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_cosmetics_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_weapon_skins: {
         Row: {
           acquired_at: string
           skin_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acquired_at?: string
           skin_id: string
@@ -53,6 +100,7 @@ export type Database = {
           user_id: string
           weapon_id: string
         }
+        ComputedFields: never
         Insert: {
           acquired_at?: string
           user_id: string
@@ -87,13 +135,22 @@ export type Database = {
           avatar_skin_tone: string
           created_at: string
           credits: number
+          deaths: number
           display_name: string
+          dungeons_completed: number
+          enemies_killed: number
           equipped_boots: string | null
+          equipped_hat: string | null
           equipped_pants: string | null
+          equipped_shirt: string | null
           equipped_weapon: string
           equipped_weapon_skin: string | null
+          experience: number
           id: string
+          level: number
+          play_seconds: number
         }
+        ComputedFields: never
         Insert: {
           avatar_accessories_color?: string
           avatar_body_color?: string
@@ -107,12 +164,20 @@ export type Database = {
           avatar_skin_tone?: string
           created_at?: string
           credits?: number
+          deaths?: number
           display_name?: string
+          dungeons_completed?: number
+          enemies_killed?: number
           equipped_boots?: string | null
+          equipped_hat?: string | null
           equipped_pants?: string | null
+          equipped_shirt?: string | null
           equipped_weapon?: string
           equipped_weapon_skin?: string | null
+          experience?: number
           id: string
+          level?: number
+          play_seconds?: number
         }
         Update: {
           avatar_accessories_color?: string
@@ -127,17 +192,26 @@ export type Database = {
           avatar_skin_tone?: string
           created_at?: string
           credits?: number
+          deaths?: number
           display_name?: string
+          dungeons_completed?: number
+          enemies_killed?: number
           equipped_boots?: string | null
+          equipped_hat?: string | null
           equipped_pants?: string | null
+          equipped_shirt?: string | null
           equipped_weapon?: string
           equipped_weapon_skin?: string | null
+          experience?: number
           id?: string
+          level?: number
+          play_seconds?: number
         }
         Relationships: []
       }
       runs: {
         Row: {
+          completed_at: string | null
           created_at: string
           credits_earned: number
           difficulty: string
@@ -147,7 +221,9 @@ export type Database = {
           user_id: string
           waves_cleared: number
         }
+        ComputedFields: never
         Insert: {
+          completed_at?: string | null
           created_at?: string
           credits_earned?: number
           difficulty: string
@@ -158,6 +234,7 @@ export type Database = {
           waves_cleared?: number
         }
         Update: {
+          completed_at?: string | null
           created_at?: string
           credits_earned?: number
           difficulty?: string
@@ -184,6 +261,7 @@ export type Database = {
           rarity: string
           skin_id: string
         }
+        ComputedFields: never
         Insert: {
           color: string
           display_name: string
@@ -203,6 +281,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      economy_save: {
+        Args: {
+          expected_revision: number
+          guest_secret: string
+          next_progress: Json
+        }
+        Returns: boolean
+      }
+      economy_snapshot: {
+        Args: { guest_secret: string; initial_progress: Json }
+        Returns: {
+          progress: Json
+          revision: number
+        }[]
+      }
       import_guest_weapon_skins: {
         Args: { equipped_skin: string; skin_ids: string[] }
         Returns: string[]
@@ -215,17 +308,41 @@ export type Database = {
           skin_id: string
         }[]
       }
+      record_player_session: {
+        Args: {
+          death_count: number
+          kill_count: number
+          played_seconds: number
+        }
+        Returns: {
+          deaths: number
+          enemies_killed: number
+          play_seconds: number
+        }[]
+      }
       save_avatar_customization: { Args: { colors: Json }; Returns: Json }
+      search_player_directory: {
+        Args: { search_term: string }
+        Returns: {
+          deaths: number
+          display_name: string
+          dungeons_completed: number
+          enemies_killed: number
+          experience: number
+          hours_played: number
+          level: number
+        }[]
+      }
       spend_player_credits: { Args: { credit_amount: number }; Returns: number }
       spin_credit_lottery: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           credits: number
           prize: number
         }[]
       }
       unlock_avatar_customization: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           credits: number
           unlocked: boolean

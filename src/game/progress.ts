@@ -177,7 +177,7 @@ export interface Progress {
 
 type Listener = (p: Progress) => void;
 
-let state: Progress = {
+export const INITIAL_PROGRESS: Progress = {
   kind: "loading",
   name: "Player",
   credits: 0,
@@ -202,6 +202,7 @@ let state: Progress = {
   redeemedCodes: [],
   racingUnlocked: false,
 };
+let state: Progress = structuredClone(INITIAL_PROGRESS);
 const listeners = new Set<Listener>();
 
 function notify() {
@@ -385,7 +386,7 @@ export async function initProgress(): Promise<void> {
       };
       notify();
       await maybeImportGuest();
-      try { await runEconomy({ kind: "load" }); } catch { toast.error("Could not load your saved economy. Purchases need a connection."); }
+      try { await runEconomy({ kind: "load" }); } catch { toast.error("Saved purchases could not be loaded. Please refresh and try again."); }
       return;
     } catch {
       // signed in but no profile row yet (e.g. email not confirmed flow) — fall back to guest view
@@ -394,7 +395,7 @@ export async function initProgress(): Promise<void> {
   lootStorageKey = `${LOOT_KEY_PREFIX}guest`;
   state = loadGuest();
   notify();
-  try { await runEconomy({ kind: "load" }); } catch { toast.error("Could not load your saved economy. Purchases need a connection."); }
+  try { await runEconomy({ kind: "load" }); } catch { toast.error("Saved purchases could not be loaded. Please refresh and try again."); }
 }
 
 async function maybeImportGuest() {

@@ -50,6 +50,27 @@
       "when": 1795000000002,
       "tag": "0006_gacha_avatar_customization",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796538166734,
+      "tag": "0007_restore_missing_player_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796538222888,
+      "tag": "0008_cloud_player_economies",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796538249746,
+      "tag": "0009_server_owned_economy_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,3 @@
-import { drizzle } from "drizzle-orm/netlify-db";
-import * as schema from "./schema";
-
-function createDatabase() {
-  return drizzle({ schema });
-}
-let database: ReturnType<typeof createDatabase> | undefined;
-export function getEconomyDatabase() {
-  return (database ??= createDatabase());
-}
+// Legacy source schema is retained, but active wallet writes use Lovable Cloud
+// through the server-only ledger in src/game/economy.functions.ts.
+export {};

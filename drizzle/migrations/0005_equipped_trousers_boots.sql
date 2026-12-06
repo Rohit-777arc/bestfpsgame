@@ -1,3 +1,4 @@
-ALTER TABLE public.profiles
-  ADD COLUMN equipped_pants TEXT,
-  ADD COLUMN equipped_boots TEXT;
+-- Already present in the connected database; retained for migration history.
+-- ALTER TABLE public.profiles
+--   ADD COLUMN equipped_pants TEXT,
+--   ADD COLUMN equipped_boots TEXT;

@@ -67,6 +67,7 @@ function ArmoryPage() {
   const [code, setCode] = useState("");
   const [codeBusy, setCodeBusy] = useState(false);
   const [portalItem, setPortalItem] = useState<string | null>(null);
+  const [craftAnim, setCraftAnim] = useState<string | null>(null);
   const [rolling, setRolling] = useState<WeaponSkinRarity | "lottery" | null>(null);
   const [crateBusy, setCrateBusy] = useState<WeaponSkinRarity | null>(null);
   const [skinBusy, setSkinBusy] = useState<WeaponSkinId | "unequip" | null>(null);
@@ -125,12 +126,17 @@ function ArmoryPage() {
   async function craft(recipeId: string) {
     setBusyLoot(recipeId);
     try {
-      await craftDungeonItem(recipeId);
+      setCraftAnim(recipeId);
+      await Promise.all([
+        craftDungeonItem(recipeId),
+        new Promise((r) => window.setTimeout(r, 1500)),
+      ]);
       toast.success("Item crafted");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not craft item");
     } finally {
       setBusyLoot(null);
+      setCraftAnim(null);
     }
   }
 
@@ -140,7 +146,7 @@ function ArmoryPage() {
     try {
       enchantDungeonItem(itemId, enchantmentId);
       setPortalItem(`${itemId}:${enchantmentId}`);
-      window.setTimeout(() => setPortalItem(null), 1400);
+      window.setTimeout(() => setPortalItem(null), 1800);
       toast.success("Enchantment applied");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not enchant item");
@@ -320,9 +326,19 @@ function ArmoryPage() {
           </div>
         ) : section === "workshop" ? (
           <section className="workshop-layout">
+            {craftAnim && (
+              <div className="craft-scene" role="status" aria-label="Crafting item">
+                <div className="craft-log" />
+                <div className="craft-axe"><i /><b /></div>
+                <div className="craft-chips"><s /><s /><s /><s /></div>
+                <span>CRAFTING…</span>
+              </div>
+            )}
             {portalItem && (
               <div className="enchant-portal" role="status" aria-label="Item enchanted">
                 <div className="enchant-portal-ring" />
+                <div className="anvil-drop"><i /><b /></div>
+                <div className="anvil-sparks"><s /><s /><s /><s /><s /></div>
                 <span>ENCHANTED</span>
               </div>
             )}

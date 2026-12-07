@@ -86,7 +86,7 @@
 .enchant-chest .loot-chest-lid { border-color:#9d87df; background:linear-gradient(#4d3b75,#281e40); }
 .enchant-option { display:flex; flex-direction:column; position:relative; overflow:hidden; }
 .enchant-rune { width:48px; height:48px; display:grid; place-items:center; border:1px solid #9e82ff; border-radius:50%; color:#fff5b0; background:radial-gradient(circle,#2c2250,#13101d); box-shadow:0 0 24px #7e62ff88; animation:rune-spin 5s linear infinite; }
-.enchant-portal { position:absolute; z-index:20; left:50%; top:70px; width:260px; height:260px; transform:translateX(-50%); display:grid; place-items:center; pointer-events:none; animation:portal-out 1.4s ease forwards; }
+.enchant-portal { position:absolute; z-index:20; left:50%; top:70px; width:260px; height:260px; transform:translateX(-50%); display:grid; place-items:center; pointer-events:none; animation:portal-out 1.8s ease forwards; }
 .enchant-portal-ring { position:absolute; inset:20px; border:12px solid #a58cff; border-radius:50%; box-shadow:0 0 25px #7c5cff,inset 0 0 35px #50cfff; animation:portal-spin .7s linear infinite; }
 .enchant-portal span { z-index:1; font-family:var(--font-display); font-size:2rem; text-shadow:0 0 15px #fff; }
 @keyframes portal-spin { to { transform:rotate(360deg) scale(.86); } }
@@ -2979,3 +2979,23 @@ body:has(.racing-3d-shell) [data-first-visit="true"] {
 .fps-volume b { text-align: right; font-variant-numeric: tabular-nums; }
 .fps-gfx { display: flex; align-items: center; gap: .5rem; font-size: .75rem; font-weight: 900; letter-spacing: .12em; }
 .fps-gfx .mso-btn { padding: .35rem .9rem; font-size: .8rem; }
+
+/* Crafting axe + enchanting anvil animations */
+.craft-scene { position:fixed; z-index:60; inset:0; display:grid; place-items:center; pointer-events:none; background:radial-gradient(circle,#0008,#000c); }
+.craft-scene > span { position:absolute; top:calc(50% + 90px); font-family:var(--font-display); font-size:1.6rem; color:#ffe29a; letter-spacing:.1em; }
+.craft-log { position:absolute; width:180px; height:56px; border-radius:28px; background:repeating-linear-gradient(90deg,#7a4a24 0 14px,#8d5a2e 14px 28px); box-shadow:inset 0 -8px 0 #5a3418; animation:log-shake 0.5s 0.3s 3; }
+.craft-axe { position:absolute; width:20px; height:150px; transform-origin:50% 100%; margin-top:-120px; margin-left:60px; animation:axe-chop .5s ease-in 3; }
+.craft-axe i { position:absolute; inset:0; border-radius:6px; background:linear-gradient(90deg,#9a6a3a,#6b4422); }
+.craft-axe b { position:absolute; top:0; left:-36px; width:52px; height:44px; background:linear-gradient(135deg,#e6ecf2,#8a96a3); clip-path:polygon(0 0,100% 15%,100% 85%,0 100%,18% 50%); }
+.craft-chips s, .anvil-sparks s { position:absolute; left:50%; top:50%; width:10px; height:10px; background:#c58a4c; border-radius:2px; animation:chip-fly .5s ease-out infinite; }
+.craft-chips s:nth-child(2){ --dx:-60px; animation-delay:.05s } .craft-chips s:nth-child(3){ --dx:50px; animation-delay:.1s } .craft-chips s:nth-child(4){ --dx:-20px; animation-delay:.15s }
+@keyframes axe-chop { 0%{ transform:rotate(-70deg) } 60%{ transform:rotate(20deg) } 70%{ transform:rotate(14deg) } 100%{ transform:rotate(-70deg) } }
+@keyframes log-shake { 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(4px) } }
+@keyframes chip-fly { 0%{ transform:translate(0,0) rotate(0); opacity:1 } 100%{ transform:translate(var(--dx,40px),-70px) rotate(180deg); opacity:0 } }
+.anvil-drop { position:absolute; width:110px; height:70px; animation:anvil-fall .55s cubic-bezier(.5,0,1,1) both; }
+.anvil-drop i { position:absolute; top:0; left:0; right:0; height:30px; background:linear-gradient(#5d6470,#2b3038); clip-path:polygon(0 0,100% 0,100% 60%,80% 100%,20% 100%,0 60%); }
+.anvil-drop b { position:absolute; bottom:0; left:28px; right:28px; height:42px; background:linear-gradient(#3e444d,#1c2026); }
+.anvil-sparks s { background:#ffe27a; box-shadow:0 0 8px #ffb347; width:6px; height:6px; animation:chip-fly .6s .55s ease-out 2 both; }
+.anvil-sparks s:nth-child(1){ --dx:-80px } .anvil-sparks s:nth-child(2){ --dx:-35px } .anvil-sparks s:nth-child(3){ --dx:10px } .anvil-sparks s:nth-child(4){ --dx:45px } .anvil-sparks s:nth-child(5){ --dx:85px }
+@keyframes anvil-fall { 0%{ transform:translateY(-320px) } 80%{ transform:translateY(0) } 88%{ transform:translateY(-10px) scaleY(.92) } 100%{ transform:translateY(0) } }
+@media (prefers-reduced-motion: reduce){ .craft-axe,.anvil-drop,.craft-chips s,.anvil-sparks s{ animation:none } }

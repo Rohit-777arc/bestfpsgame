@@ -36,10 +36,16 @@ export function Picker<T extends string>({
 
 export function PageShell({ title, kicker, children }: { title: string; kicker?: string; children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
-      {kicker && <div className="mso-chip mb-3"><span className="mso-chip-label">{kicker}</span></div>}
-      <h1 className="mso-banner mb-8 text-5xl sm:text-6xl">{title}</h1>
-      <div className="flex flex-col gap-8">{children}</div>
+    <main className="page-shell mx-auto max-w-6xl px-4 py-8 sm:py-10">
+      <div className="fire-embers" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+      <header className="page-heading">
+        <div>
+          {kicker && <div className="mso-chip mb-3"><span className="mso-chip-label">{kicker}</span></div>}
+          <h1 className="mso-banner text-5xl sm:text-6xl">{title}</h1>
+        </div>
+        <span className="page-heading-code" aria-hidden="true">MS // FIRE PROTOCOL</span>
+      </header>
+      <div className="page-content flex flex-col gap-8">{children}</div>
     </main>
   );
 }

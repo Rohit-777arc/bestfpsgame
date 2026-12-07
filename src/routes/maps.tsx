@@ -7,9 +7,9 @@ export const Route = createFileRoute("/maps")({
   head: () => ({
     meta: [
       { title: "Maps — Mexican Standof" },
-      { name: "description", content: "Three arenas: Desert Dunes, Neon Night and Frozen Base. Playable in Dungeon, Training, Co-op and 1v1." },
+      { name: "description", content: "Explore five fire-forged arenas: Desert Dunes, Neon Night, Frozen Base, Jungle Tower and Lava Temple." },
       { property: "og:title", content: "Maps — Mexican Standof" },
-      { property: "og:description", content: "Desert Dunes, Neon Night and Frozen Base." },
+      { property: "og:description", content: "Desert Dunes, Neon Night, Frozen Base, Jungle Tower and Lava Temple." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

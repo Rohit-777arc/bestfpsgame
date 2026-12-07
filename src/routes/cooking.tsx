@@ -7,7 +7,14 @@ import { GameChat, type GameChatMessage } from "@/components/game/GameChat";
 export const Route = createFileRoute("/cooking")({
   ssr: false,
   head: () => ({
-    meta: [{ title: "Cooking Battle — Mexican Standof" }, { name: "description", content: "A fast one-minute kitchen cook-off." }],
+    meta: [
+      { title: "Cooking Battle — Mexican Standof" },
+      { name: "description", content: "A fast one-minute kitchen cook-off over roaring fire." },
+      { property: "og:title", content: "Cooking Battle — Mexican Standof" },
+      { property: "og:description", content: "Cook against the clock in Mexican Standof's fiery kitchen battle." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
   }),
   component: CookingPage,
 });

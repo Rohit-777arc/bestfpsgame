@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Flame } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSkulls } from "@/game/skulls";
 import { useProgress } from "./useProgress";
@@ -26,10 +27,10 @@ export function TopBar() {
   useEffect(() => setCountry(hasCountryWeapons()), [p.redeemedCodes]);
   return (
     <header className="site-header sticky top-0 z-30">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
+      <div className="site-header-inner mx-auto max-w-6xl px-4 py-3">
         <Link to="/" className="site-brand">
           <span className="site-brand-mark" aria-hidden="true">
-            MS
+            <Flame size={19} strokeWidth={2.5} />
           </span>
           <span>
             MEXICAN <b>STANDOF</b>

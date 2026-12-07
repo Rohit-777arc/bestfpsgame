@@ -16,6 +16,7 @@ export function CharacterPreview({
   bootsId = null,
   compact = false,
   rotatable = false,
+  hackerSkin = false,
   weaponId = "scout-pistol",
   avatarColors,
   weaponSkinId = null,
@@ -26,6 +27,7 @@ export function CharacterPreview({
   bootsId?: string | null;
   compact?: boolean;
   rotatable?: boolean;
+  hackerSkin?: boolean;
   weaponId?: WeaponId;
   avatarColors?: AvatarColors | undefined;
   weaponSkinId?: WeaponSkinId | null | undefined;
@@ -44,19 +46,19 @@ export function CharacterPreview({
   const pants = getCosmetic(pantsId);
   const boots = getCosmetic(bootsId);
   const weaponSkin = getWeaponSkin(weaponSkinId);
-  const shirtColor = avatarColors?.dressColor ?? shirt?.color ?? "#53677a";
-  const bodyColor = avatarColors?.bodyColor ?? shirtColor;
-  const hatColor = avatarColors?.hatColor ?? hat?.color ?? "#394554";
-  const pantsColor = avatarColors?.feetColor ?? pants?.color ?? "#34383b";
-  const bootsColor = avatarColors?.bootsColor ?? boots?.color ?? "#22272a";
-  const skinTone = avatarColors?.headColor ?? "#c8a77a";
-  const hairColor = avatarColors?.hairColor ?? "#382c2a";
+  const shirtColor = hackerSkin ? "#101b16" : avatarColors?.dressColor ?? shirt?.color ?? "#53677a";
+  const bodyColor = hackerSkin ? "#13271b" : avatarColors?.bodyColor ?? shirtColor;
+  const hatColor = hackerSkin ? "#0a140e" : avatarColors?.hatColor ?? hat?.color ?? "#394554";
+  const pantsColor = hackerSkin ? "#101b16" : avatarColors?.feetColor ?? pants?.color ?? "#34383b";
+  const bootsColor = hackerSkin ? "#07100a" : avatarColors?.bootsColor ?? boots?.color ?? "#22272a";
+  const skinTone = hackerSkin ? "#16291c" : avatarColors?.headColor ?? "#c8a77a";
+  const hairColor = hackerSkin ? "#09110c" : avatarColors?.hairColor ?? "#382c2a";
 
   if (rotatable) {
     return (
       <div
         ref={previewRef}
-        className={`character-preview character-preview-3d${fullscreen ? " character-preview-fullscreen" : ""}`}
+        className={`character-preview character-preview-3d${fullscreen ? " character-preview-fullscreen" : ""}${hackerSkin ? " character-preview-hacker" : ""}`}
         role="group"
         aria-label={`Rotatable blocky character wearing ${shirt?.name ?? "standard uniform"} and holding ${WEAPONS[weaponId].name}`}
       >
@@ -68,18 +70,19 @@ export function CharacterPreview({
             gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
           }}
         >
-          <color attach="background" args={["#17242b"]} />
+          <color attach="background" args={[hackerSkin ? "#07130c" : "#17242b"]} />
           <ambientLight intensity={1.5} />
           <directionalLight position={[3, 6, 4]} intensity={3} castShadow />
-          <pointLight position={[-3, 2, -3]} intensity={18} color="#b9d6e0" />
+          <pointLight position={[-3, 2, -3]} intensity={18} color={hackerSkin ? "#48ff83" : "#b9d6e0"} />
           <BlockyOperator
             shirtColor={shirtColor}
             bodyColor={bodyColor}
             hatColor={hatColor}
             pantsColor={pantsColor}
             bootsColor={bootsColor}
-            accessoriesColor={avatarColors?.accessoriesColor}
-            maskColor={avatarColors?.maskColor}
+            accessoriesColor={hackerSkin ? "#45e578" : avatarColors?.accessoriesColor}
+            maskColor={hackerSkin ? "#45e578" : avatarColors?.maskColor}
+            hackerSkin={hackerSkin}
             hatStyle={hat?.style}
             shirtStyle={shirt?.style}
             skinTone={skinTone}
@@ -196,6 +199,7 @@ function BlockyOperator({
   bootsColor,
   accessoriesColor,
   maskColor,
+  hackerSkin = false,
   hatStyle,
   shirtStyle,
   skinTone,
@@ -210,6 +214,7 @@ function BlockyOperator({
   bootsColor: string;
   accessoriesColor?: string | undefined;
   maskColor?: string | undefined;
+  hackerSkin?: boolean;
   hatStyle?: string | undefined;
   shirtStyle?: string | undefined;
   skinTone: string;
@@ -255,6 +260,7 @@ function BlockyOperator({
       {shirtStyle === "vest" && [-1, 1].map(side => <VoxelBox key={side} position={[side * .18, 1.35, .18]} size={[.14, .65, .05]} color="#2e3b3a" />)}
       {(shirtStyle === "coat" || shirtStyle === "jacket" || shirtStyle === "hoodie") && <VoxelBox position={[0, 1.35, .17]} size={[.035, .75, .025]} color="#d1c4a3" />}
       {shirtStyle === "cloak" && <VoxelBox position={[0, 1.15, -.19]} size={[.65, 1.3, .04]} color={shirtColor} />}
+      {hackerSkin && <HackerBinarySkin />}
       <group position={[.45, 1.02, .26]} rotation-x={-.12}>
         <VoxelBox position={[0, 0, 0]} size={[.13, .14, (WEAPONS[weaponId as WeaponId]?.slot === "sidearm" ? .34 : .58)]} color={weaponSkinColor ?? "#485356"} />
         <VoxelBox position={[0, -.12, -.05]} size={[.1, .18, .12]} color="#65513d" />
@@ -269,4 +275,35 @@ function VoxelBox({ position, size, color }: { position: [number, number, number
     <boxGeometry args={size} />
     <meshStandardMaterial color={color} roughness={.92} flatShading />
   </mesh>;
+}
+
+const BINARY_GLYPHS = {
+  "0": ["111", "101", "101", "101", "111"],
+  "1": ["010", "110", "010", "010", "111"],
+} as const;
+
+function HackerBinarySkin() {
+  const marks: { digit: keyof typeof BINARY_GLYPHS; x: number; y: number }[] = [
+    { digit: "0", x: -.22, y: 1.62 },
+    { digit: "1", x: .08, y: 1.62 },
+    { digit: "1", x: -.22, y: 1.3 },
+    { digit: "0", x: .08, y: 1.3 },
+  ];
+  return (
+    <group>
+      {marks.flatMap((mark, markIndex) =>
+        BINARY_GLYPHS[mark.digit].flatMap((row, rowIndex) =>
+          row.split("").map((pixel, columnIndex) => pixel === "1" ? (
+            <mesh
+              key={`${markIndex}-${rowIndex}-${columnIndex}`}
+              position={[mark.x + columnIndex * .045, mark.y - rowIndex * .047, .184]}
+            >
+              <boxGeometry args={[.032, .034, .014]} />
+              <meshBasicMaterial color="#57ff8a" />
+            </mesh>
+          ) : null),
+        ),
+      )}
+    </group>
+  );
 }

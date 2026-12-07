@@ -34,3 +34,4 @@ Approved plan: .lovable/plan/mexican-standof-game-hub-plan-2026-11-04.md
 - [x] 30. Shooter: better realism and graphics
 
 - [x] 31. Fix economy loading error on opening the site (not a player connection problem)
+- [ ] 32. Fire-theme every page and rebuild About as Gunslinger's hacker-avatar infinity-stat showcase
